@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEU-DET 工业缺陷检测系统</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-color: #0ea5e9;
+            --primary-dark: #0284c7;
+            --secondary-color: #8b5cf6;
+            --accent-color: #f59e0b;
+            --success-color: #10b981;
+            --danger-color: #ef4444;
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --bg-card-hover: #334155;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --border-color: #334155;
+            --gradient-primary: linear-gradient(135deg, #0ea5e9 0%, #8b5cf6 100%);
+            --gradient-accent: linear-gradient(135deg, #f59e0b 0%, #ef4444 100%);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-dark);
+            min-height: 100vh;
+            padding: 40px 20px;
+            background-image: 
+                radial-gradient(circle at 20% 80%, rgba(14, 165, 233, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(139, 92, 246, 0.1) 0%, transparent 50%);
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            animation: fadeInDown 0.6s ease-out;
+        }
+
+        .header .logo {
+            font-size: 48px;
+            margin-bottom: 16px;
+            filter: drop-shadow(0 0 20px rgba(14, 165, 233, 0.4));
+        }
+
+        .header h1 {
+            font-size: 32px;
+            font-weight: 700;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 8px;
+            letter-spacing: -0.5px;
+        }
+
+        .header p {
+            font-size: 15px;
+            color: var(--text-secondary);
+            font-weight: 400;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+            padding: 56px 52px;
+            box-shadow: 
+                0 25px 50px -12px rgba(0, 0, 0, 0.5),
+                0 0 0 1px rgba(255, 255, 255, 0.05);
+            animation: fadeInUp 0.6s ease-out 0.1s both;
+        }
+
+        .upload-section {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        .upload-box {
+            border: 2px dashed var(--border-color);
+            border-radius: 20px;
+            padding: 64px 48px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            background: rgba(14, 165, 233, 0.03);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .upload-box::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(14, 165, 233, 0.1), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .upload-box:hover::before,
+        .upload-box.dragover::before {
+            left: 100%;
+        }
+
+        .upload-box:hover,
+        .upload-box.dragover {
+            border-color: var(--primary-color);
+            background: rgba(14, 165, 233, 0.08);
+            transform: translateY(-2px);
+            box-shadow: 0 20px 40px rgba(14, 165, 233, 0.15);
+        }
+
+        .upload-box .icon-wrapper {
+            width: 96px;
+            height: 96px;
+            margin: 0 auto 24px;
+            border-radius: 24px;
+            background: var(--gradient-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 42px;
+            box-shadow: 0 12px 35px rgba(14, 165, 233, 0.35);
+            transition: transform 0.3s ease;
+        }
+
+        .upload-box:hover .icon-wrapper {
+            transform: scale(1.1) rotate(5deg);
+        }
+
+        .upload-box h3 {
+            color: var(--text-primary);
+            font-size: 22px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .upload-box p {
+            color: var(--text-secondary);
+            font-size: 15px;
+        }
+
+        #file-input {
+            display: none;
+        }
+
+        .preview-section {
+            display: none;
+            text-align: center;
+            margin-bottom: 32px;
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        .preview-section .preview-wrapper {
+            display: inline-block;
+            position: relative;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+            border: 3px solid var(--border-color);
+            transition: border-color 0.3s ease;
+        }
+
+        .preview-section .preview-wrapper:hover {
+            border-color: var(--primary-color);
+        }
+
+        .preview-section img {
+            max-width: 320px;
+            max-height: 320px;
+            display: block;
+        }
+
+        .preview-section .preview-info {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(transparent, rgba(0, 0, 0, 0.8));
+            padding: 20px 16px 12px;
+            color: var(--text-primary);
+            font-size: 13px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .preview-section .preview-wrapper:hover .preview-info {
+            opacity: 1;
+        }
+
+        .preview-section p {
+            margin-top: 16px;
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        .action-section {
+            text-align: center;
+        }
+
+        .btn {
+            background: var(--gradient-primary);
+            color: white;
+            border: none;
+            padding: 18px 56px;
+            font-size: 17px;
+            font-weight: 600;
+            border-radius: 14px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 12px 35px rgba(14, 165, 233, 0.35);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .btn:hover::before {
+            left: 100%;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 20px 40px rgba(14, 165, 233, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(-1px);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 32px;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .loading .spinner-container {
+            position: relative;
+            width: 60px;
+            height: 60px;
+            margin: 0 auto 20px;
+        }
+
+        .loading .spinner {
+            width: 100%;
+            height: 100%;
+            border: 3px solid var(--border-color);
+            border-top-color: var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        .loading .spinner-inner {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 40px;
+            height: 40px;
+            border: 3px solid transparent;
+            border-bottom-color: var(--secondary-color);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite reverse;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading p {
+            color: var(--text-secondary);
+            font-weight: 500;
+            font-size: 15px;
+        }
+
+        .result-section {
+            display: none;
+            margin-top: 32px;
+            animation: fadeInUp 0.5s ease-out;
+        }
+
+        .result-card {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 32px;
+            border: 1px solid var(--border-color);
+        }
+
+        .result-title {
+            text-align: center;
+            margin-bottom: 28px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .result-title h3 {
+            color: var(--text-primary);
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .result-title p {
+            color: var(--text-secondary);
+            font-size: 13px;
+        }
+
+        .prediction-box {
+            text-align: center;
+            padding: 32px;
+            background: linear-gradient(135deg, rgba(14, 165, 233, 0.1) 0%, rgba(139, 92, 246, 0.1) 100%);
+            border-radius: 16px;
+            margin-bottom: 24px;
+            border: 1px solid rgba(14, 165, 233, 0.2);
+        }
+
+        .prediction-box .badge {
+            display: inline-block;
+            padding: 6px 16px;
+            background: var(--gradient-primary);
+            color: white;
+            font-size: 12px;
+            font-weight: 600;
+            border-radius: 20px;
+            margin-bottom: 16px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .prediction-box .class-name {
+            font-size: 36px;
+            font-weight: 700;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 12px;
+            letter-spacing: -1px;
+        }
+
+        .prediction-box .confidence {
+            font-size: 16px;
+            color: var(--text-secondary);
+            margin-bottom: 16px;
+        }
+
+        .prediction-box .confidence strong {
+            color: var(--primary-color);
+            font-size: 20px;
+        }
+
+        .confidence-bar-container {
+            width: 100%;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        .confidence-bar {
+            width: 100%;
+            height: 12px;
+            background: var(--border-color);
+            border-radius: 6px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            background: var(--gradient-primary);
+            border-radius: 6px;
+            transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+        }
+
+        .confidence-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            animation: shimmer 2s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .defect-info {
+            background: rgba(245, 158, 11, 0.1);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 28px;
+            border-left: 4px solid var(--accent-color);
+        }
+
+        .defect-info h4 {
+            color: var(--accent-color);
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .defect-info h4::before {
+            content: 'ℹ️';
+            font-size: 16px;
+        }
+
+        .defect-info p {
+            color: var(--text-secondary);
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .probabilities-section h4 {
+            color: var(--text-primary);
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .probabilities-section h4::before {
+            content: '📊';
+        }
+
+        .probabilities-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .prob-item {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 16px;
+            transition: all 0.3s ease;
+        }
+
+        .prob-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: var(--primary-color);
+            transform: translateY(-2px);
+        }
+
+        .prob-item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .prob-item .label {
+            font-weight: 500;
+            color: var(--text-primary);
+            font-size: 14px;
+        }
+
+        .prob-item .value {
+            font-weight: 700;
+            color: var(--primary-color);
+            font-size: 16px;
+        }
+
+        .prob-item-bar {
+            height: 4px;
+            background: var(--border-color);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .prob-item-bar-fill {
+            height: 100%;
+            background: var(--gradient-primary);
+            border-radius: 2px;
+            transition: width 0.6s ease;
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .stats-bar {
+            display: flex;
+            justify-content: center;
+            gap: 32px;
+            margin-top: 32px;
+            padding-top: 32px;
+            border-top: 1px solid var(--border-color);
+            animation: fadeInUp 0.6s ease-out 0.3s both;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-item .stat-value {
+            font-size: 28px;
+            font-weight: 700;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .stat-item .stat-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        @media (max-width: 600px) {
+            .card {
+                padding: 32px 24px;
+            }
+            
+            .header h1 {
+                font-size: 26px;
+            }
+            
+            .upload-box {
+                padding: 48px 32px;
+            }
+            
+            .upload-box .icon-wrapper {
+                width: 80px;
+                height: 80px;
+                font-size: 36px;
+            }
+            
+            .upload-box h3 {
+                font-size: 20px;
+            }
+            
+            .btn {
+                padding: 16px 48px;
+                font-size: 16px;
+            }
+            
+            .probabilities-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .stats-bar {
+                gap: 20px;
+            }
+            
+            .stat-item .stat-value {
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">🏭</div>
+            <h1>NEU-DET 工业缺陷检测系统</h1>
+            <p>基于深度学习的钢材表面缺陷分类与识别</p>
+        </div>
+
+        <div class="card">
+            <div class="upload-section">
+                <label for="file-input" class="upload-box" id="upload-box">
+                    <div class="icon-wrapper">📷</div>
+                    <h3>点击或拖拽上传图像</h3>
+                    <p>支持 JPG、PNG、BMP 格式，建议尺寸 200×200 以上</p>
+                </label>
+                <input type="file" id="file-input" accept="image/*">
+            </div>
+
+            <div class="preview-section" id="preview-section">
+                <div class="preview-wrapper">
+                    <img id="preview-image" src="" alt="预览">
+                    <div class="preview-info" id="preview-info">图像已加载</div>
+                </div>
+                <p>图像预览</p>
+            </div>
+
+            <div class="action-section">
+                <button class="btn" id="predict-btn" disabled>开始检测</button>
+            </div>
+
+            <div class="loading" id="loading">
+                <div class="spinner-container">
+                    <div class="spinner"></div>
+                    <div class="spinner-inner"></div>
+                </div>
+                <p>正在分析图像...</p>
+            </div>
+
+            <div class="result-section" id="result-section">
+                <div class="result-card">
+                    <div class="result-title">
+                        <h3>检测结果</h3>
+                        <p>AI 模型预测分析</p>
+                    </div>
+
+                    <div class="prediction-box">
+                        <div class="badge">预测类别</div>
+                        <div class="class-name" id="predicted-class">-</div>
+                        <div class="confidence">置信度: <strong><span id="confidence">-</span></strong></div>
+                        <div class="confidence-bar-container">
+                            <div class="confidence-bar">
+                                <div class="confidence-fill" id="confidence-bar" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="defect-info" id="defect-info">
+                        <h4>缺陷说明</h4>
+                        <p id="defect-desc">请上传图像进行检测</p>
+                    </div>
+
+                    <div class="probabilities-section">
+                        <h4>各类别概率分布</h4>
+                        <div class="probabilities-grid" id="probabilities-grid">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="stats-bar">
+                    <div class="stat-item">
+                        <div class="stat-value">6</div>
+                        <div class="stat-label">缺陷类型</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">98%</div>
+                        <div class="stat-label">准确率</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">< 1s</div>
+                        <div class="stat-label">响应时间</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const fileInput = document.getElementById('file-input');
+        const uploadBox = document.getElementById('upload-box');
+        const previewSection = document.getElementById('preview-section');
+        const previewImage = document.getElementById('preview-image');
+        const previewInfo = document.getElementById('preview-info');
+        const predictBtn = document.getElementById('predict-btn');
+        const loading = document.getElementById('loading');
+        const resultSection = document.getElementById('result-section');
+        const predictedClass = document.getElementById('predicted-class');
+        const confidence = document.getElementById('confidence');
+        const confidenceBar = document.getElementById('confidence-bar');
+        const probabilitiesGrid = document.getElementById('probabilities-grid');
+        const defectInfo = document.getElementById('defect-info');
+        const defectDesc = document.getElementById('defect-desc');
+
+        const defectDescriptions = {
+            'crazing': '裂纹（Crazing）：钢材表面出现的网状裂纹，通常由热处理不当或表面应力引起。这种缺陷会严重降低材料的疲劳强度和耐腐蚀性能。',
+            'inclusion': '夹杂（Inclusion）：钢液凝固过程中残留的非金属夹杂物，如氧化物、硫化物等。夹杂会成为应力集中点，影响材料的力学性能和加工性能。',
+            'patches': '斑块（Patches）：表面出现的不均匀颜色区域，可能是氧化层、涂层缺陷或轧制过程中形成的表面不均匀。',
+            'pitted_surface': '点蚀表面（Pitted Surface）：表面出现的点状腐蚀坑，由电化学腐蚀引起。点蚀会逐渐扩大，严重时导致材料穿孔。',
+            'rolled-in_scale': '压入氧化皮（Rolled-in Scale）：热轧过程中氧化铁皮被压入钢材表面形成的缺陷，影响表面光洁度和涂装质量。',
+            'scratches': '划痕（Scratches）：加工或运输过程中产生的线性划痕损伤，会成为腐蚀的起点，降低材料的使用寿命。'
+        };
+
+        let selectedFile = null;
+
+        uploadBox.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        uploadBox.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadBox.classList.add('dragover');
+        });
+
+        uploadBox.addEventListener('dragleave', () => {
+            uploadBox.classList.remove('dragover');
+        });
+
+        uploadBox.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadBox.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFile(files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+
+        function handleFile(file) {
+            if (!file.type.startsWith('image/')) {
+                alert('请上传图像文件');
+                return;
+            }
+
+            selectedFile = file;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                previewImage.src = e.target.result;
+                previewInfo.textContent = `${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+                previewSection.style.display = 'block';
+                predictBtn.disabled = false;
+                resultSection.style.display = 'none';
+            };
+            reader.readAsDataURL(file);
+        }
+
+        predictBtn.addEventListener('click', async () => {
+            if (!selectedFile) return;
+
+            loading.style.display = 'block';
+            predictBtn.disabled = true;
+            resultSection.style.display = 'none';
+
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+
+            try {
+                const response = await fetch('/api/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (result.error) {
+                    alert('检测失败: ' + result.error);
+                    loading.style.display = 'none';
+                    predictBtn.disabled = false;
+                    return;
+                }
+
+                predictedClass.textContent = result.predicted_class;
+                confidence.textContent = (result.confidence * 100).toFixed(2) + '%';
+                confidenceBar.style.width = (result.confidence * 100) + '%';
+
+                defectDesc.textContent = defectDescriptions[result.predicted_class] || '未知缺陷';
+
+                probabilitiesGrid.innerHTML = '';
+                Object.entries(result.all_probabilities)
+                    .sort((a, b) => b[1] - a[1])
+                    .forEach(([cls, prob]) => {
+                        const item = document.createElement('div');
+                        item.className = 'prob-item';
+                        const percent = (prob * 100).toFixed(1);
+                        item.innerHTML = `
+                            <div class="prob-item-header">
+                                <span class="label">${cls}</span>
+                                <span class="value">${percent}%</span>
+                            </div>
+                            <div class="prob-item-bar">
+                                <div class="prob-item-bar-fill" style="width: ${percent}%"></div>
+                            </div>
+                        `;
+                        probabilitiesGrid.appendChild(item);
+                    });
+
+                loading.style.display = 'none';
+                resultSection.style.display = 'block';
+
+            } catch (error) {
+                alert('请求失败: ' + error.message);
+                loading.style.display = 'none';
+                predictBtn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
