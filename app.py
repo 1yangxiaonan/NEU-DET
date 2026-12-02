@@ -50,6 +50,9 @@ def predict():
         return jsonify({'error': 'No file selected'}), 400
     
     try:
+        if model is None:
+            return jsonify({'error': 'Model not loaded'}), 503
+
         image = Image.open(file.stream).convert('RGB')
         image_tensor = transform(image).unsqueeze(0).to(DEVICE)
         
@@ -77,14 +80,24 @@ def health():
     return jsonify({'status': 'ok', 'model_loaded': model is not None})
 
 
-if __name__ == '__main__':
-    model_path = 'results/ResNetTransferLearning/ResNetTransferLearning_final.pth'
-    if os.path.exists(model_path):
-        print(f"Loading model from {model_path}")
-        model = load_model(model_path)
-        print("Model loaded successfully")
+MODEL_PATH = os.environ.get(
+    'MODEL_PATH',
+    'results/ResNetTransferLearning/ResNetTransferLearning_final.pth'
+)
+
+
+def init_model():
+    global model
+    if os.path.exists(MODEL_PATH):
+        print(f"[init] Loading model from {MODEL_PATH}")
+        model = load_model(MODEL_PATH)
+        print("[init] Model loaded successfully")
     else:
-        print(f"Model not found at {model_path}")
-        print("Please run train.py first to train the model")
-    
-    app.run(host='0.0.0.0', port=5000, debug=True)
+        print(f"[init] Model not found at {MODEL_PATH}")
+        print("[init] /predict 接口暂不可用，请先训练模型或上传权重")
+
+
+if __name__ == '__main__':
+    init_model()
+    port = int(os.environ.get('PORT', 5000))
+    app.run(host='0.0.0.0', port=port, debug=False)

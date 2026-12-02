@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: neu-det
+    env: python
+    runtime: python3
+    buildCommand: pip install -r requirements.txt
+    startCommand: python app.py
+    plan: free
+    autoDeploy: true
